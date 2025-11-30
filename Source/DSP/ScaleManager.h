@@ -16,8 +16,11 @@
 
 struct Scale {
   juce::String name;
-  int rootNote;                 // 0 = C, 1 = C#, etc.
-  std::vector<float> intervals; // Intervals in cents from root
+  std::vector<float> intervals; // Cents relative to root
+  int rootNote = 0;             // 0 = C, 1 = C#, etc. (Offset)
+
+  Scale() {}
+  Scale(juce::String n, std::vector<float> i) : name(n), intervals(i) {}
 };
 
 class ScaleManager {
@@ -26,7 +29,7 @@ public:
   ~ScaleManager();
 
   void loadScalesFromDirectory(const juce::File &directory);
-  void setCurrentScale(const juce::String &scaleName);
+  void setScale(const juce::String &scaleName);
   void setRootNote(int rootNote); // 0-11
 
   float snapToScale(float inputFreq);
@@ -40,9 +43,12 @@ public:
   static float midiToFrequency(float midiNote);
 
 private:
-  std::map<juce::String, Scale> scales;
+  std::map<std::string, Scale> scales;
   Scale currentScale;
-  int currentRoot = 0; // C
+  int rootNote = 0; // 0 = C, 1 = C#, etc.
+
+  // Hysteresis State
+  int lastMidiNote = -1;
 
   void addPredefinedScales();
 };

@@ -12,50 +12,47 @@
 
 ScaleManager::ScaleManager() {
   addPredefinedScales();
-  setCurrentScale("Chromatic");
+  setScale("Chromatic");
 }
 
 ScaleManager::~ScaleManager() {}
 
 void ScaleManager::addPredefinedScales() {
   // Chromatic (12-TET)
-  Scale chromatic;
-  chromatic.name = "Chromatic";
-  chromatic.rootNote = 0;
-  for (int i = 0; i < 12; ++i)
-    chromatic.intervals.push_back(i * 100.0f);
-  scales[chromatic.name] = chromatic;
+  Scale chromatic("Chromatic",
+                  {0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100});
+  scales[chromatic.name.toStdString()] = chromatic;
+
+  // Major
+  Scale major("Major", {0, 200, 400, 500, 700, 900, 1100});
+  scales[major.name.toStdString()] = major;
+
+  // Minor
+  Scale minor("Minor", {0, 200, 300, 500, 700, 800, 1000});
+  scales[minor.name.toStdString()] = minor;
 
   // Quarter Tone (24-TET)
-  Scale quarterTone;
-  quarterTone.name = "24-TET";
-  quarterTone.rootNote = 0;
-  for (int i = 0; i < 24; ++i)
-    quarterTone.intervals.push_back(i * 50.0f);
-  scales[quarterTone.name] = quarterTone;
+  Scale quarterTone("Quarter Tone",
+                    {0,   50,  100, 150, 200,  250,  300,  350,
+                     400, 450, 500, 550, 600,  650,  700,  750,
+                     800, 850, 900, 950, 1000, 1050, 1100, 1150});
+  scales[quarterTone.name.toStdString()] = quarterTone;
 
-  // Maqam Rast (Approximate: C, D, E-half-flat, F, G, A, B-half-flat, C)
-  Scale rast;
-  rast.name = "Maqam Rast";
-  rast.rootNote = 0;
-  rast.intervals = {0, 200, 350, 500, 700, 900, 1050};
-  scales[rast.name] = rast;
+  // Maqam Rast
+  Scale rast("Maqam Rast", {0, 200, 350, 500, 700, 900, 1050});
+  scales[rast.name.toStdString()] = rast;
 
-  // Maqam Bayati (Approximate: D, E-half-flat, F, G, A, B-flat, C, D)
-  // Relative to root D (which is 0 offset in the scale structure, but applied
-  // to root note)
-  Scale bayati;
-  bayati.name = "Maqam Bayati";
-  bayati.rootNote = 2; // D
-  bayati.intervals = {0, 150, 300, 500, 700, 800, 1000};
-  scales[bayati.name] = bayati;
+  // Maqam Bayati
+  Scale bayati("Maqam Bayati", {0, 150, 300, 500, 700, 800, 1000});
+  scales[bayati.name.toStdString()] = bayati;
 
-  // Maqam Hijaz (D, Eb, F#, G, A, Bb, C, D)
-  Scale hijaz;
-  hijaz.name = "Maqam Hijaz";
-  hijaz.rootNote = 2;
-  hijaz.intervals = {0, 100, 400, 500, 700, 800, 1000};
-  scales[hijaz.name] = hijaz;
+  // Maqam Hijaz
+  Scale hijaz("Maqam Hijaz", {0, 100, 400, 500, 700, 800, 1000});
+  scales[hijaz.name.toStdString()] = hijaz;
+
+  // Maqam Saba
+  Scale saba("Maqam Saba", {0, 150, 300, 450, 700, 800, 1000}); // Approx
+  scales[saba.name.toStdString()] = saba;
 }
 
 void ScaleManager::loadScalesFromDirectory(const juce::File &directory) {
@@ -80,20 +77,21 @@ void ScaleManager::loadScalesFromDirectory(const juce::File &directory) {
         }
         // Only add if we have intervals
         if (!scale.intervals.empty()) {
-          scales[scale.name] = scale;
+          scales[scale.name.toStdString()] = scale;
         }
       }
     }
   }
 }
 
-void ScaleManager::setCurrentScale(const juce::String &scaleName) {
-  if (scales.find(scaleName) != scales.end()) {
-    currentScale = scales[scaleName];
+void ScaleManager::setScale(const juce::String &scaleName) {
+  std::string name = scaleName.toStdString();
+  if (scales.find(name) != scales.end()) {
+    currentScale = scales[name];
   }
 }
 
-void ScaleManager::setRootNote(int rootNote) { currentRoot = rootNote % 12; }
+void ScaleManager::setRootNote(int newRootNote) { rootNote = newRootNote % 12; }
 
 float ScaleManager::snapToScale(float inputFreq) {
   if (inputFreq <= 0)
@@ -102,34 +100,64 @@ float ScaleManager::snapToScale(float inputFreq) {
   float inputMidi = frequencyToMidi(inputFreq);
 
   // Normalize to root
-  float relativeMidi = inputMidi - currentRoot;
+  float relativeMidi = inputMidi - rootNote;
   while (relativeMidi < 0)
     relativeMidi += 12.0f;
+
   float octave = std::floor(relativeMidi / 12.0f);
   float noteInOctave = relativeMidi - (octave * 12.0f);
   float noteInCents = noteInOctave * 100.0f;
 
   // Find closest interval
   float minDiff = 10000.0f;
-  float bestInterval = 0.0f;
+  float bestIntervalCents = 0.0f;
+  // int closestIntervalIndex = -1; // Unused for now
 
-  for (float interval : currentScale.intervals) {
+  for (size_t i = 0; i < currentScale.intervals.size(); ++i) {
+    float interval = currentScale.intervals[i];
     float diff = std::abs(noteInCents - interval);
-    // Handle wrap around for 1200 cents
+    // Handle wrap around for 1200 cents (e.g., 1150 cents vs 0 cents)
     if (std::abs(noteInCents - (interval + 1200.0f)) < diff)
       diff = std::abs(noteInCents - (interval + 1200.0f));
     if (std::abs(noteInCents - (interval - 1200.0f)) < diff)
       diff = std::abs(noteInCents - (interval - 1200.0f));
 
+    // Hysteresis
+    if (lastMidiNote != -1) {
+      // Simple hysteresis: if we are close to the last snapped note, stick to
+      // it. We need to compare the current candidate interval with the interval
+      // of the last snapped note. But lastMidiNote is an integer (or float in
+      // previous code, but declared int in header). Let's cast to float for
+      // calculation.
+
+      float lastMidi = (float)lastMidiNote;
+      float lastRelative = lastMidi - rootNote;
+      while (lastRelative < 0)
+        lastRelative += 12.0f;
+      float lastOct = std::floor(lastRelative / 12.0f);
+      float lastNoteInOct = lastRelative - (lastOct * 12.0f);
+      float lastCents = lastNoteInOct * 100.0f;
+
+      // If this interval is close to the last snapped interval
+      if (std::abs(interval - lastCents) < 1.0f) {
+        diff = std::max(0.0f, diff - 20.0f); // 20 cents bias
+      }
+    }
+
     if (diff < minDiff) {
       minDiff = diff;
-      bestInterval = interval;
+      bestIntervalCents = interval;
+      // closestIntervalIndex = (int)i;
     }
   }
 
-  // Reconstruct target MIDI
-  float targetMidi = currentRoot + (octave * 12.0f) + (bestInterval / 100.0f);
-  return midiToFrequency(targetMidi);
+  float targetMidi = rootNote + (octave * 12.0f) + (bestIntervalCents / 100.0f);
+  float targetFreq = midiToFrequency(targetMidi);
+
+  // Update last snapped note for hysteresis
+  lastMidiNote = (int)std::round(targetMidi);
+
+  return targetFreq;
 }
 
 juce::StringArray ScaleManager::getAvailableScales() const {

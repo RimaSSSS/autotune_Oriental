@@ -24,7 +24,7 @@ OrientalAutotuneAudioProcessorEditor::OrientalAutotuneAudioProcessorEditor(
 
   // Setup callbacks for ControlPanel
   controlPanel.onScaleChanged = [this](const juce::String &scaleName) {
-    audioProcessor.getScaleManager().setCurrentScale(scaleName);
+    audioProcessor.getScaleManager().setScale(scaleName);
   };
 
   controlPanel.onRootChanged = [this](int rootIndex) {

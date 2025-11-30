@@ -43,10 +43,15 @@ private:
   std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
       amountAttachment;
 
-  juce::Slider speedSlider;
   juce::Label speedLabel;
+  juce::Slider speedSlider;
+  // std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
+  // speedAttachment;
+
+  juce::Label formantLabel;
+  juce::Slider formantSlider;
   std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
-      speedAttachment;
+      formantAttachment;
 
   juce::Label scaleLabel;
   juce::Label rootLabel;

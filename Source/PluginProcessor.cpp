@@ -162,6 +162,7 @@ void OrientalAutotuneAudioProcessor::processBlock(
 
   float amount = *apvts.getRawParameterValue("amount");
   float speed = *apvts.getRawParameterValue("speed");
+  float formant = *apvts.getRawParameterValue("formant");
 
   // Unvoiced Detection (Bypass if unvoiced)
   if (pitchDetector.isUnvoiced()) {
@@ -173,6 +174,7 @@ void OrientalAutotuneAudioProcessor::processBlock(
 
   pitchCorrector.setCorrectionAmount(amount);
   pitchCorrector.setSmoothing(speed);
+  pitchCorrector.setFormantShift(formant);
 
   // 5. Apply Correction
   // We need to process each channel. PitchCorrector is currently monophonic
@@ -243,7 +245,10 @@ OrientalAutotuneAudioProcessor::createParameterLayout() {
   layout.add(std::make_unique<juce::AudioParameterFloat>(
       "amount", "Correction Amount", 0.0f, 1.0f, 1.0f));
   layout.add(std::make_unique<juce::AudioParameterFloat>(
-      "speed", "Correction Speed", 0.0f, 1.0f, 0.5f));
+      "speed", "Speed", juce::NormalisableRange<float>(0.0f, 1.0f), 0.1f));
+  layout.add(std::make_unique<juce::AudioParameterFloat>(
+      "formant", "Formant", juce::NormalisableRange<float>(-12.0f, 12.0f),
+      0.0f));
 
   return layout;
 }

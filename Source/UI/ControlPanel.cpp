@@ -59,6 +59,19 @@ ControlPanel::ControlPanel(juce::AudioProcessorValueTreeState &state)
   // std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts,
   // "speed", speedSlider);
 
+  // Formant Slider
+  addAndMakeVisible(formantLabel);
+  formantLabel.setText(
+      "Throat", juce::dontSendNotification); // "Throat" is more user-friendly
+                                             // than "Formant"
+
+  addAndMakeVisible(formantSlider);
+  formantSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+  formantSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 50, 20);
+  formantAttachment =
+      std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+          apvts, "formant", formantSlider);
+
   // Load Button
   addAndMakeVisible(loadButton);
   loadButton.setButtonText("Load Scales");
@@ -91,11 +104,18 @@ void ControlPanel::resized() {
   area.removeFromTop(20);
 
   auto sliderRow = area.removeFromTop(100);
-  auto amountArea = sliderRow.removeFromLeft(sliderRow.getWidth() / 2);
+  // Split into 3 columns
+  int w = sliderRow.getWidth() / 3;
+
+  auto amountArea = sliderRow.removeFromLeft(w);
   amountLabel.setBounds(amountArea.removeFromTop(20));
   amountSlider.setBounds(amountArea);
 
-  auto speedArea = sliderRow;
+  auto speedArea = sliderRow.removeFromLeft(w);
   speedLabel.setBounds(speedArea.removeFromTop(20));
   speedSlider.setBounds(speedArea);
+
+  auto formantArea = sliderRow;
+  formantLabel.setBounds(formantArea.removeFromTop(20));
+  formantSlider.setBounds(formantArea);
 }
