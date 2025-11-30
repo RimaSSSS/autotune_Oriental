@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.15)
 
-project(OrientalAutotune VERSION 0.0.1)
+project(OrientalAutotune VERSION 0.0.3)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -21,7 +21,7 @@ juce_add_plugin(OrientalAutotune
     PLUGIN_MANUFACTURER_CODE Juce
     PLUGIN_CODE Dem0
     FORMATS AU VST3 Standalone
-    PRODUCT_NAME "Oriental Autotune"
+    PRODUCT_NAME "Oriental Autotune V3"
 )
 
 juce_generate_juce_header(OrientalAutotune)

@@ -59,7 +59,32 @@ void ScaleManager::addPredefinedScales() {
 }
 
 void ScaleManager::loadScalesFromDirectory(const juce::File &directory) {
-  // TODO: Implement JSON loading
+  if (!directory.exists() || !directory.isDirectory())
+    return;
+
+  auto files = directory.findChildFiles(juce::File::findFiles, false, "*.json");
+  for (const auto &file : files) {
+    auto jsonVar = juce::JSON::parse(file);
+    if (jsonVar.isObject()) {
+      Scale scale;
+      scale.name = jsonVar["name"].toString();
+      if (scale.name.isEmpty())
+        scale.name = file.getFileNameWithoutExtension();
+
+      scale.rootNote = jsonVar["root"].isVoid() ? 0 : (int)jsonVar["root"];
+
+      auto intervalsArray = jsonVar["intervals"];
+      if (intervalsArray.isArray()) {
+        for (int i = 0; i < intervalsArray.size(); ++i) {
+          scale.intervals.push_back((float)intervalsArray[i]);
+        }
+        // Only add if we have intervals
+        if (!scale.intervals.empty()) {
+          scales[scale.name] = scale;
+        }
+      }
+    }
+  }
 }
 
 void ScaleManager::setCurrentScale(const juce::String &scaleName) {

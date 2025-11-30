@@ -161,7 +161,18 @@ void OrientalAutotuneAudioProcessor::processBlock(
   pitchCorrector.setTargetPitch(detectedPitch, targetPitch);
 
   float amount = *apvts.getRawParameterValue("amount");
+  float speed = *apvts.getRawParameterValue("speed");
+
+  // Unvoiced Detection (Bypass if unvoiced)
+  if (pitchDetector.isUnvoiced()) {
+    // Smoothly ramp down amount or just set to 0?
+    // For now, hard bypass logic, but smoothed by the corrector's internal
+    // smoothing
+    amount = 0.0f;
+  }
+
   pitchCorrector.setCorrectionAmount(amount);
+  pitchCorrector.setSmoothing(speed);
 
   // 5. Apply Correction
   // We need to process each channel. PitchCorrector is currently monophonic
@@ -178,9 +189,10 @@ void OrientalAutotuneAudioProcessor::processBlock(
   juce::AudioBuffer<float> tempBuffer;
   tempBuffer.makeCopyOf(buffer);
 
-  // Process channel 0
-  pitchCorrector.process(tempBuffer.getReadPointer(0),
-                         buffer.getWritePointer(0), buffer.getNumSamples());
+  // Process channel 0 using Formant Preserving algorithm
+  pitchCorrector.processFormantPreserving(tempBuffer.getReadPointer(0),
+                                          buffer.getWritePointer(0),
+                                          buffer.getNumSamples());
 
   // Copy to other channels
   for (int i = 1; i < totalNumOutputChannels; ++i) {

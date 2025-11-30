@@ -31,6 +31,9 @@ public:
 
   std::function<void(const juce::String &)> onScaleChanged;
   std::function<void(int)> onRootChanged;
+  std::function<void()> onLoadClicked;
+
+  juce::TextButton loadButton;
 
 private:
   juce::AudioProcessorValueTreeState &apvts;

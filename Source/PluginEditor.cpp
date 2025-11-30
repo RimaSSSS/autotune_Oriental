@@ -31,6 +31,29 @@ OrientalAutotuneAudioProcessorEditor::OrientalAutotuneAudioProcessorEditor(
     audioProcessor.getScaleManager().setRootNote(rootIndex);
   };
 
+  controlPanel.onLoadClicked = [this] {
+    fileChooser = std::make_unique<juce::FileChooser>(
+        "Select Scales Directory",
+        juce::File::getSpecialLocation(juce::File::userDocumentsDirectory));
+
+    auto folderChooserFlags = juce::FileBrowserComponent::openMode |
+                              juce::FileBrowserComponent::canSelectDirectories;
+
+    fileChooser->launchAsync(
+        folderChooserFlags, [this](const juce::FileChooser &fc) {
+          auto file = fc.getResult();
+          if (file.exists()) {
+            audioProcessor.getScaleManager().loadScalesFromDirectory(file);
+
+            // Refresh UI
+            controlPanel.scaleSelector.clear();
+            controlPanel.scaleSelector.addItemList(
+                audioProcessor.getScaleManager().getAvailableScales(), 1);
+            controlPanel.scaleSelector.setSelectedId(1);
+          }
+        });
+  };
+
   // Populate scale selector
   controlPanel.scaleSelector.addItemList(
       audioProcessor.getScaleManager().getAvailableScales(), 1);

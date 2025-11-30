@@ -32,6 +32,11 @@ public:
    */
   float getConfidence() const { return confidence; }
 
+  /**
+   * Returns true if the last detection was likely unvoiced (noise/consonant).
+   */
+  bool isUnvoiced() const { return confidence < 0.8f; }
+
 private:
   // YIN algorithm parameters
   static constexpr float threshold = 0.15f;

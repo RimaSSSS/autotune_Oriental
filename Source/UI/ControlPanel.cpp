@@ -58,6 +58,14 @@ ControlPanel::ControlPanel(juce::AudioProcessorValueTreeState &state)
   // speedAttachment =
   // std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts,
   // "speed", speedSlider);
+
+  // Load Button
+  addAndMakeVisible(loadButton);
+  loadButton.setButtonText("Load Scales");
+  loadButton.onClick = [this] {
+    if (onLoadClicked)
+      onLoadClicked();
+  };
 }
 
 ControlPanel::~ControlPanel() {}
@@ -75,7 +83,10 @@ void ControlPanel::resized() {
 
   topRow.removeFromLeft(20);
   scaleLabel.setBounds(topRow.removeFromLeft(40));
-  scaleSelector.setBounds(topRow);
+  scaleSelector.setBounds(topRow.removeFromLeft(100));
+
+  topRow.removeFromLeft(10);
+  loadButton.setBounds(topRow);
 
   area.removeFromTop(20);
 
