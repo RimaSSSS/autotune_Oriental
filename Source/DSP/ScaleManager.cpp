@@ -38,21 +38,45 @@ void ScaleManager::addPredefinedScales() {
                      800, 850, 900, 950, 1000, 1050, 1100, 1150});
   scales[quarterTone.name.toStdString()] = quarterTone;
 
-  // Maqam Rast
-  Scale rast("Maqam Rast", {0, 200, 350, 500, 700, 900, 1050});
+  // Maqam Rast (Authentic)
+  // C(0), D(200), E-half-flat(350), F(500), G(700), A-half-flat(850),
+  // B-flat(1000)
+  Scale rast("Maqam Rast", {0, 200, 350, 500, 700, 850, 1000});
   scales[rast.name.toStdString()] = rast;
 
-  // Maqam Bayati
-  Scale bayati("Maqam Bayati", {0, 150, 300, 500, 700, 800, 1000});
+  // Maqam Bayati (Authentic)
+  // D(0), E-half-flat(150), F(300), G(500), A(700), B-flat(800), C(1000)
+  // Note: Bayati 2nd is ~150 cents (3/4 tone). Spec says +70 from 100? -> 170.
+  // Let's use 170 for the "Pro" feel.
+  Scale bayati("Maqam Bayati", {0, 170, 300, 500, 700, 800, 1000});
   scales[bayati.name.toStdString()] = bayati;
 
-  // Maqam Hijaz
-  Scale hijaz("Maqam Hijaz", {0, 100, 400, 500, 700, 800, 1000});
+  // Maqam Hijaz (Authentic)
+  // D(0), Eb(100), F#(420), G(500), A(700), Bb(800), C(1000)
+  // Augmented 2nd is 320 cents!
+  Scale hijaz("Maqam Hijaz", {0, 100, 420, 500, 700, 800, 1000});
   scales[hijaz.name.toStdString()] = hijaz;
 
-  // Maqam Saba
-  Scale saba("Maqam Saba", {0, 150, 300, 450, 700, 800, 1000}); // Approx
+  // Maqam Saba (Authentic)
+  // D(0), E-half-flat(170), F(250), Gb(450), A(700)...
+  // Saba is weird. 2nd is ~160. 3rd is ~300. 4th is ~450 (Gb).
+  // Spec: 2nd -30 (from 200 -> 170). 3rd -50 (from 300 -> 250).
+  Scale saba("Maqam Saba", {0, 170, 250, 450, 700, 800, 1000});
   scales[saba.name.toStdString()] = saba;
+
+  // Maqam Sikah (Authentic)
+  // Root E-half-flat.
+  // Intervals relative to tonic: 0, 180, 350, 500, 700, 850, 1000.
+  Scale sikah("Maqam Sikah", {0, 180, 350, 500, 700, 850, 1000});
+  scales[sikah.name.toStdString()] = sikah;
+
+  // Maqam Kurd (Phrygian)
+  Scale kurd("Maqam Kurd", {0, 100, 300, 500, 700, 800, 1000});
+  scales[kurd.name.toStdString()] = kurd;
+
+  // Maqam Nahawand (Harmonic Minor)
+  Scale nahawand("Maqam Nahawand", {0, 200, 300, 500, 700, 800, 1100});
+  scales[nahawand.name.toStdString()] = nahawand;
 }
 
 void ScaleManager::loadScalesFromDirectory(const juce::File &directory) {

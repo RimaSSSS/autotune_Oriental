@@ -158,11 +158,14 @@ void OrientalAutotuneAudioProcessor::processBlock(
   targetPitchHz = targetPitch;
 
   // 4. Update Corrector
-  pitchCorrector.setTargetPitch(detectedPitch, targetPitch);
+  pitchCorrector.setTargetPitch(detectedPitch, targetPitch,
+                                buffer.getNumSamples());
 
   float amount = *apvts.getRawParameterValue("amount");
   float speed = *apvts.getRawParameterValue("speed");
   float formant = *apvts.getRawParameterValue("formant");
+  float humanize = *apvts.getRawParameterValue("humanize");
+  bool ornament = *apvts.getRawParameterValue("ornament") > 0.5f;
 
   // Unvoiced Detection (Bypass if unvoiced)
   if (pitchDetector.isUnvoiced()) {
@@ -175,6 +178,8 @@ void OrientalAutotuneAudioProcessor::processBlock(
   pitchCorrector.setCorrectionAmount(amount);
   pitchCorrector.setSmoothing(speed);
   pitchCorrector.setFormantShift(formant);
+  pitchCorrector.setHumanize(humanize);
+  pitchCorrector.setOrnamentProtection(ornament);
 
   // 5. Apply Correction
   // We need to process each channel. PitchCorrector is currently monophonic
@@ -249,6 +254,10 @@ OrientalAutotuneAudioProcessor::createParameterLayout() {
   layout.add(std::make_unique<juce::AudioParameterFloat>(
       "formant", "Formant", juce::NormalisableRange<float>(-12.0f, 12.0f),
       0.0f));
+  layout.add(std::make_unique<juce::AudioParameterFloat>("humanize", "Humanize",
+                                                         0.0f, 1.0f, 0.0f));
+  layout.add(std::make_unique<juce::AudioParameterBool>(
+      "ornament", "Preserve Ornaments", true));
 
   return layout;
 }

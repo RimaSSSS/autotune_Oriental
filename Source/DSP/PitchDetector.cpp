@@ -39,12 +39,28 @@ float PitchDetector::detectPitch(const float *audioData, int numSamples,
   // Calculate pitch
   if (tau != -1) {
     confidence = 1.0f - yinBuffer[tau];
-    if (betterTau != 0.0f)
-      return (float)sampleRate / betterTau;
+    if (betterTau != 0.0f) {
+      float rawPitch = (float)sampleRate / betterTau;
+      return applyMedianFilter(rawPitch);
+    }
   }
 
   confidence = 0.0f;
   return -1.0f;
+}
+
+float PitchDetector::applyMedianFilter(float newPitch) {
+  pitchHistory.push_back(newPitch);
+  if (pitchHistory.size() > medianFilterSize) {
+    pitchHistory.erase(pitchHistory.begin());
+  }
+
+  std::vector<float> sorted = pitchHistory;
+  std::sort(sorted.begin(), sorted.end());
+
+  if (sorted.empty())
+    return newPitch;
+  return sorted[sorted.size() / 2];
 }
 
 void PitchDetector::difference(const float *audioData, int bufferSize) {

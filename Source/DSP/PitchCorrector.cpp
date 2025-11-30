@@ -56,18 +56,58 @@ void PitchCorrector::prepare(double sr, int maxBlockSize) {
   smoothedPitchRatio = 1.0f;
 }
 
-void PitchCorrector::setTargetPitch(float currentPitchHz, float targetPitchHz) {
+void PitchCorrector::setTargetPitch(float currentPitchHz, float targetPitchHz,
+                                    int numSamples) {
   if (currentPitchHz > 0 && targetPitchHz > 0) {
+    // Ornament Protection (Stage 3)
+    // Calculate rate of change (cents per ms)
+    float diffCents = 0.0f;
+    if (lastPitchHz > 0) {
+      diffCents = std::abs(1200.0f * std::log2(currentPitchHz / lastPitchHz));
+    }
+    lastPitchHz = currentPitchHz;
+
+    float blockDurationMs = (float)numSamples / (float)sampleRate * 1000.0f;
+    float rate = diffCents / (blockDurationMs + 0.001f); // cents per ms
+
+    // Threshold: 100 cents / 40ms = 2.5 cents/ms
+    float targetFactor = 1.0f;
+    if (rate > 2.5f) {
+      targetFactor = 0.0f; // Protect ornament (disable correction)
+    }
+
+    // Smooth the factor
+    // Attack (disable correction): Fast (e.g. 10ms)
+    // Release (enable correction): Slow (e.g. 100ms)
+    float alpha = (targetFactor < ornamentProtectionFactor) ? 0.5f : 0.05f;
+    ornamentProtectionFactor =
+        (1.0f - alpha) * ornamentProtectionFactor + alpha * targetFactor;
+
+    // If protection is disabled, force factor to 1.0
+    float effectiveProtection =
+        ornamentProtectionActive ? ornamentProtectionFactor : 1.0f;
+
     float targetRatio = targetPitchHz / currentPitchHz;
-    // Blend ratio based on correction amount
-    pitchRatio = 1.0f + (targetRatio - 1.0f) * correctionAmount;
+    // Blend ratio based on correction amount AND protection factor
+    pitchRatio =
+        1.0f + (targetRatio - 1.0f) * correctionAmount * effectiveProtection;
   } else {
     pitchRatio = 1.0f;
+    lastPitchHz = 0.0f;
+    ornamentProtectionFactor = 1.0f;
   }
 }
 
 void PitchCorrector::setCorrectionAmount(float amount) {
   correctionAmount = std::clamp(amount, 0.0f, 1.0f);
+}
+
+void PitchCorrector::setHumanize(float amount) {
+  humanizeAmount = std::clamp(amount, 0.0f, 1.0f);
+}
+
+void PitchCorrector::setOrnamentProtection(bool active) {
+  ornamentProtectionActive = active;
 }
 
 void PitchCorrector::process(const float *input, float *output,
@@ -182,7 +222,10 @@ void PitchCorrector::processFormantPreserving(const float *input, float *output,
           windowSize * formantRatio / (smoothedPitchRatio + 0.001f);
 
       // Add jitter (only negative or small enough to stay safe)
-      float jitter = (random.nextFloat() - 0.5f) * 0.1f * windowSize;
+      // Humanize controls the amount of random timing variation
+      // Max jitter: +/- 20% of window size
+      float jitter =
+          (random.nextFloat() - 0.5f) * 0.2f * windowSize * humanizeAmount;
 
       // Ensure we start far enough back
       grainPosition = (float)writePos - grainLen + jitter;
@@ -198,7 +241,8 @@ void PitchCorrector::processFormantPreserving(const float *input, float *output,
       // Wrapped. Reset Grain 2.
       float grainLen =
           windowSize * formantRatio / (smoothedPitchRatio + 0.001f);
-      float jitter = (random.nextFloat() - 0.5f) * 0.1f * windowSize;
+      float jitter =
+          (random.nextFloat() - 0.5f) * 0.2f * windowSize * humanizeAmount;
       grainPosition2 = (float)writePos - grainLen + jitter;
 
       if (grainPosition2 > (float)writePos - grainLen)

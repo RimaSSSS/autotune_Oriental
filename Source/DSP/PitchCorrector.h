@@ -19,11 +19,14 @@ public:
   PitchCorrector();
   ~PitchCorrector();
 
-  void prepare(double sampleRate, int maxBlockSize);
-  void setTargetPitch(float currentPitchHz, float targetPitchHz);
-  void setCorrectionAmount(float amount); // 0.0 to 1.0
-  void setSmoothing(float speed0to1);     // 0.0 (slow) to 1.0 (fast)
-  void setFormantShift(float shiftSemis); // -12 to +12
+  void prepare(double sr, int maxBlockSize);
+  void setTargetPitch(float currentPitchHz, float targetPitchHz,
+                      int numSamples);
+  void setCorrectionAmount(float amount);  // 0.0 to 1.0
+  void setFormantShift(float shiftSemis);  // -12 to +12
+  void setSmoothing(float speed0to1);      // 0.0 (slow) to 1.0 (fast)
+  void setHumanize(float amount);          // 0.0 to 1.0
+  void setOrnamentProtection(bool active); // true/false
 
   void process(const float *input, float *output, int numSamples);
   void processFormantPreserving(const float *input, float *output,
@@ -39,12 +42,12 @@ private:
   int bufferMask = 8191;
 
   // Pitch shifting state
-  // Pitch shifting state
   float pitchRatio = 1.0f;
   float smoothedPitchRatio = 1.0f;
   float correctionAmount = 1.0f;
   float smoothingAlpha = 0.05f;
   float formantRatio = 1.0f;
+  float humanizeAmount = 0.0f;
   juce::Random random;
 
   // Windowing state (Phasor based)
@@ -57,6 +60,12 @@ private:
   float grainPosition2 = 0.0f;
   double lastPhase1 = 0.0;
   double lastPhase2 = 0.0;
+
+  // Ornament Protection State
+  float lastPitchHz = 0.0f;
+  float ornamentProtectionFactor =
+      1.0f; // 1.0 = full correction, 0.0 = no correction
+  bool ornamentProtectionActive = true;
 
   void createWindow();
 };

@@ -43,10 +43,9 @@ ControlPanel::ControlPanel(juce::AudioProcessorValueTreeState &state)
   addAndMakeVisible(amountSlider);
   amountSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
   amountSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 50, 20);
-  // amountAttachment =
-  // std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts,
-  // "amount", amountSlider); Note: Parameter "amount" needs to be added to
-  // APVTS in Processor
+  amountAttachment =
+      std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+          apvts, "amount", amountSlider);
 
   // Speed Slider
   addAndMakeVisible(speedLabel);
@@ -55,9 +54,9 @@ ControlPanel::ControlPanel(juce::AudioProcessorValueTreeState &state)
   addAndMakeVisible(speedSlider);
   speedSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
   speedSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 50, 20);
-  // speedAttachment =
-  // std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts,
-  // "speed", speedSlider);
+  speedAttachment =
+      std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+          apvts, "speed", speedSlider);
 
   // Formant Slider
   addAndMakeVisible(formantLabel);
@@ -71,6 +70,24 @@ ControlPanel::ControlPanel(juce::AudioProcessorValueTreeState &state)
   formantAttachment =
       std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
           apvts, "formant", formantSlider);
+
+  // Humanize Slider
+  addAndMakeVisible(humanizeLabel);
+  humanizeLabel.setText("Humanize", juce::dontSendNotification);
+
+  addAndMakeVisible(humanizeSlider);
+  humanizeSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+  humanizeSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 50, 20);
+  humanizeAttachment =
+      std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
+          apvts, "humanize", humanizeSlider);
+
+  // Ornament Button
+  addAndMakeVisible(ornamentButton);
+  ornamentButton.setButtonText("Preserve Ornaments");
+  ornamentAttachment =
+      std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
+          apvts, "ornament", ornamentButton);
 
   // Load Button
   addAndMakeVisible(loadButton);
@@ -104,8 +121,8 @@ void ControlPanel::resized() {
   area.removeFromTop(20);
 
   auto sliderRow = area.removeFromTop(100);
-  // Split into 3 columns
-  int w = sliderRow.getWidth() / 3;
+  // Split into 4 columns
+  int w = sliderRow.getWidth() / 4;
 
   auto amountArea = sliderRow.removeFromLeft(w);
   amountLabel.setBounds(amountArea.removeFromTop(20));
@@ -115,7 +132,14 @@ void ControlPanel::resized() {
   speedLabel.setBounds(speedArea.removeFromTop(20));
   speedSlider.setBounds(speedArea);
 
-  auto formantArea = sliderRow;
+  auto formantArea = sliderRow.removeFromLeft(w);
   formantLabel.setBounds(formantArea.removeFromTop(20));
   formantSlider.setBounds(formantArea);
+
+  auto humanizeArea = sliderRow;
+  humanizeLabel.setBounds(humanizeArea.removeFromTop(20));
+  humanizeSlider.setBounds(humanizeArea);
+
+  area.removeFromTop(10);
+  ornamentButton.setBounds(area.removeFromTop(30));
 }

@@ -50,4 +50,10 @@ private:
   void cumulativeMeanNormalizedDifference();
   int absoluteThreshold();
   float parabolicInterpolation(int tau);
+
+  // Median Filter State
+  std::vector<float> pitchHistory;
+  static constexpr int medianFilterSize =
+      5; // ~5 frames (approx 25-50ms depending on block size)
+  float applyMedianFilter(float newPitch);
 };

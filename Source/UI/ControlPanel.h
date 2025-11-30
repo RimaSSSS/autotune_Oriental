@@ -45,13 +45,22 @@ private:
 
   juce::Label speedLabel;
   juce::Slider speedSlider;
-  // std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
-  // speedAttachment;
+  std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
+      speedAttachment;
 
   juce::Label formantLabel;
   juce::Slider formantSlider;
   std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
       formantAttachment;
+
+  juce::Label humanizeLabel;
+  juce::Slider humanizeSlider;
+  std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>
+      humanizeAttachment;
+
+  juce::ToggleButton ornamentButton;
+  std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>
+      ornamentAttachment;
 
   juce::Label scaleLabel;
   juce::Label rootLabel;
