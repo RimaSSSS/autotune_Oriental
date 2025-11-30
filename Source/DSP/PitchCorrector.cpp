@@ -175,18 +175,34 @@ void PitchCorrector::processFormantPreserving(const float *input, float *output,
     // Detect wrap for Grain 1
     if (phase1 < lastPhase1) {
       // Wrapped. Reset Grain 1.
-      // Start it at WritePos - WindowSize (so we have data).
-      // Add jitter to avoid metallic sound
+      // Calculate required input length to avoid reading future samples
+      // Grain duration (output samples) = windowSize / smoothedPitchRatio
+      // Input samples consumed = duration * formantRatio
+      float grainLen =
+          windowSize * formantRatio / (smoothedPitchRatio + 0.001f);
+
+      // Add jitter (only negative or small enough to stay safe)
       float jitter = (random.nextFloat() - 0.5f) * 0.1f * windowSize;
-      grainPosition = (float)writePos - (float)windowSize + jitter;
+
+      // Ensure we start far enough back
+      grainPosition = (float)writePos - grainLen + jitter;
+
+      // Safety clamp
+      if (grainPosition > (float)writePos - grainLen)
+        grainPosition = (float)writePos - grainLen;
     }
     lastPhase1 = phase1;
 
     // Detect wrap for Grain 2
     if (phase2 < lastPhase2) {
       // Wrapped. Reset Grain 2.
+      float grainLen =
+          windowSize * formantRatio / (smoothedPitchRatio + 0.001f);
       float jitter = (random.nextFloat() - 0.5f) * 0.1f * windowSize;
-      grainPosition2 = (float)writePos - (float)windowSize + jitter;
+      grainPosition2 = (float)writePos - grainLen + jitter;
+
+      if (grainPosition2 > (float)writePos - grainLen)
+        grainPosition2 = (float)writePos - grainLen;
     }
     lastPhase2 = phase2;
 
