@@ -11,17 +11,30 @@
 #include "PitchCorrector.h"
 #include <algorithm>
 
-PitchCorrector::PitchCorrector() { buffer.resize(bufferSize, 0.0f); }
+PitchCorrector::PitchCorrector() {
+  buffer.resize(bufferSize, 0.0f);
+  createWindow();
+}
 
 PitchCorrector::~PitchCorrector() {}
 
+void PitchCorrector::createWindow() {
+  window.resize(windowSize);
+  for (int i = 0; i < windowSize; ++i) {
+    // Hanning window
+    window[i] = 0.5f * (1.0f - std::cos(2.0f * juce::MathConstants<float>::pi *
+                                        i / (float)(windowSize - 1)));
+  }
+}
+
 void PitchCorrector::prepare(double sr, int maxBlockSize) {
   sampleRate = sr;
-  bufferSize = 8192; // Larger buffer for safety
+  bufferSize = 8192;
   bufferMask = bufferSize - 1;
   buffer.assign(bufferSize, 0.0f);
   writePos = 0;
-  readPos = 0.0f;
+  phasor = 0.0;
+  smoothedPitchRatio = 1.0f;
 }
 
 void PitchCorrector::setTargetPitch(float currentPitchHz, float targetPitchHz) {
@@ -41,64 +54,60 @@ void PitchCorrector::setCorrectionAmount(float amount) {
 void PitchCorrector::process(const float *input, float *output,
                              int numSamples) {
   for (int i = 0; i < numSamples; ++i) {
+    // Parameter smoothing
+    smoothedPitchRatio = 0.95f * smoothedPitchRatio + 0.05f * pitchRatio;
+
     // Write to circular buffer
     buffer[writePos] = input[i];
 
-    // Read from circular buffer with pitch shift
-    // Simple granular-ish approach:
-    // We have a read pointer that moves at speed 'pitchRatio'.
-    // To avoid clicks, we need to window/crossfade.
-    // A simple trick for monophonic pitch shifting (PSOLA-like) is complex.
-    // For this demo, we'll use a basic variable delay line approach which might
-    // have artifacts but demonstrates the concept.
+    // Calculate delay offsets based on phasor
+    // Phasor moves at rate proportional to (1.0 - pitchRatio)
+    // If pitchRatio = 1, rate = 0, delay is constant.
+    // If pitchRatio = 2, rate = -1, delay changes.
 
-    // Actually, let's use a basic delay line with crossfading (SOLA).
-    // If pitchRatio > 1 (pitch up), read head moves faster than write head.
-    // It will eventually overtake write head. We need to jump back.
-    // If pitchRatio < 1 (pitch down), read head falls behind. We need to jump
-    // forward.
+    double phasorInc = (1.0 - smoothedPitchRatio) / windowSize;
+    phasor += phasorInc;
 
-    // Calculate read position
-    float relativeRead = readPos;
-    int readIndex = (int)relativeRead;
-    float frac = relativeRead - readIndex;
+    // Wrap phasor
+    phasor -= std::floor(phasor);
 
-    // Linear interpolation
-    int idx0 = readIndex & bufferMask;
-    int idx1 = (readIndex + 1) & bufferMask;
-    float val = buffer[idx0] * (1.0f - frac) + buffer[idx1] * frac;
+    // Calculate two read positions
+    double delay1 = phasor * windowSize;
+    double delay2 = std::fmod(phasor + 0.5, 1.0) * windowSize;
 
-    output[i] = val;
+    // Read pointers
+    float readPos1 = (float)writePos - (float)delay1;
+    float readPos2 = (float)writePos - (float)delay2;
 
-    // Update positions
+    // Linear interpolation for read 1
+    int idx1_0 = (int)std::floor(readPos1);
+    float frac1 = readPos1 - idx1_0;
+    int idx1_int = idx1_0 & bufferMask;
+    int idx1_next = (idx1_int + 1) & bufferMask;
+    float val1 = buffer[idx1_int] * (1.0f - frac1) + buffer[idx1_next] * frac1;
+
+    // Linear interpolation for read 2
+    int idx2_0 = (int)std::floor(readPos2);
+    float frac2 = readPos2 - idx2_0;
+    int idx2_int = idx2_0 & bufferMask;
+    int idx2_next = (idx2_int + 1) & bufferMask;
+    float val2 = buffer[idx2_int] * (1.0f - frac2) + buffer[idx2_next] * frac2;
+
+    // Windowing
+    // Window index corresponds to phasor position (0..1 -> 0..windowSize)
+    int winIdx1 = (int)(phasor * (windowSize - 1));
+    int winIdx2 = (int)(std::fmod(phasor + 0.5, 1.0) * (windowSize - 1));
+
+    float w1 = window[winIdx1];
+    float w2 = window[winIdx2];
+
+    // Crossfade
+    // Normalize amplitude (approximate)
+    float outVal = (val1 * w1 + val2 * w2) / (w1 + w2 + 1e-5f);
+
+    output[i] = outVal;
+
+    // Increment write position
     writePos = (writePos + 1) & bufferMask;
-    readPos += pitchRatio;
-
-    // Handle read pointer wrapping/resetting logic to stay within a reasonable
-    // window of writePos This is the tricky part of real-time pitch shifting
-    // without FFT. A very naive approach: just wrap readPos. This causes
-    // clicks. We need a proper windowing function.
-
-    // Simplified approach for the prototype:
-    // Just keep readPos within [writePos - window, writePos]
-    // If it drifts too far, crossfade?
-
-    // Let's implement a "rotating tape heads" approach (2 read heads
-    // crossfaded). Head 1 and Head 2 are 180 degrees out of phase in the
-    // window.
-
-    // For now, to keep it compiling and running, we'll stick to the naive wrap
-    // but acknowledge it needs a proper WSOLA implementation for production
-    // quality.
-    if (readPos >= bufferSize)
-      readPos -= bufferSize;
-
-    // Reset readPos to writePos if it drifts too far (clicky but functional for
-    // testing flow)
-    float dist = writePos - readPos;
-    if (dist < 0)
-      dist += bufferSize;
-    if (dist > 2048)
-      readPos = writePos - 1024;
   }
 }

@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include <JuceHeader.h>
 #include <cmath>
 #include <vector>
 
@@ -27,19 +28,21 @@ public:
 private:
   double sampleRate = 44100.0;
 
-  // Circular buffer for pitch shifting
+  // Circular buffer
   std::vector<float> buffer;
   int writePos = 0;
-  float readPos = 0.0f;
-  int bufferSize = 4096; // Must be power of 2 ideally
-  int bufferMask = 4095;
+  int bufferSize = 8192;
+  int bufferMask = 8191;
 
+  // Pitch shifting state
   float pitchRatio = 1.0f;
+  float smoothedPitchRatio = 1.0f;
   float correctionAmount = 1.0f;
 
-  // Windowing for crossfade
-  float windowSize = 1024.0f; // Size of the grain/window
+  // Windowing state (Phasor based)
+  double phasor = 0.0;
+  int windowSize = 2048; // ~46ms at 44.1k
+  std::vector<float> window;
 
-  // Simple granular state
-  float grainPhase = 0.0f; // 0.0 to 1.0
+  void createWindow();
 };
